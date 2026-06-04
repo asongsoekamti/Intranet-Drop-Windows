@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<!-- Idea and script by Andreas Hagi (instagram.com/hagiandreas) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Intranet Drop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --accent-dim: #238636;
+      --danger: #f85149;
+      --warn: #d29922;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(63,185,80,.12), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 0%, rgba(56,139,253,.08), transparent);
+    }
+    .app { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; margin-bottom: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+      display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff;
+      box-shadow: var(--shadow);
+    }
+    h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .disk {
+      font-size: 0.75rem; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px;
+    }
+    .storage-loc {
+      font-size: 0.7rem; color: var(--muted); max-width: 320px;
+      text-align: right; word-break: break-all; line-height: 1.35;
+    }
+    .storage-loc code { color: var(--text); font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem; }
+    .nav-link { font-size: 0.8rem; color: var(--accent); text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 24px;
+      text-align: center;
+      background: var(--surface);
+      transition: border-color .2s, background .2s;
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(63,185,80,.06); }
+    .dropzone p { color: var(--muted); font-size: 0.95rem; }
+    .dropzone strong { color: var(--accent); }
+    .dropzone input { display: none; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 16px;
+    }
+    .breadcrumb {
+      flex: 1; min-width: 200px;
+      display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .breadcrumb a {
+      color: var(--accent); text-decoration: none; padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .breadcrumb a:hover { background: var(--surface2); }
+    .breadcrumb span { color: var(--muted); }
+    button, .btn {
+      font-family: inherit; font-size: 0.85rem; font-weight: 500;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    button:hover { background: var(--border); }
+    button.primary { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent); }
+    button.danger { border-color: var(--danger); color: var(--danger); }
+    button.danger:hover { background: rgba(248,81,73,.15); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+      position: relative;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .card .icon { font-size: 2rem; margin-bottom: 8px; line-height: 1; }
+    .card .name {
+      font-size: 0.8rem; word-break: break-word;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card .meta { font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+    .card .actions {
+      position: absolute; top: 6px; right: 6px;
+      display: none; gap: 4px;
+    }
+    .card:hover .actions { display: flex; }
+    .card .actions button {
+      padding: 4px 6px; font-size: 0.7rem; min-width: auto;
+    }
+    .empty { text-align: center; padding: 48px; color: var(--muted); }
+    .uploads {
+      margin-top: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .uploads-head {
+      display: none; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+      margin-top: 16px; margin-bottom: 8px; font-size: 0.8rem; color: var(--muted);
+    }
+    .uploads-head.visible { display: flex; }
+    .uploads-head .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .conc { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); }
+    .conc select {
+      font-family: inherit; font-size: 0.76rem; padding: 4px 6px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text);
+    }
+    .uploads-head button { padding: 6px 10px; font-size: 0.76rem; }
+    .upload-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+    }
+    .upload-item .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .upload-item .row .name-pct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-item button.abort {
+      flex-shrink: 0; padding: 4px 10px; font-size: 0.72rem;
+      border-color: var(--danger); color: var(--danger);
+    }
+    .upload-item button.abort:hover { background: rgba(248,81,73,.12); }
+    .upload-item.cancelled { border-color: var(--muted); opacity: 0.7; }
+    .upload-item.pending { opacity: 0.8; }
+    .upload-item.pending .bar > div { background: var(--muted); }
+    .upload-item .badge {
+      flex-shrink: 0; font-size: 0.66rem; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .upload-item.uploading .badge { color: var(--accent); border-color: var(--accent-dim); }
+    .upload-item.done .badge { color: var(--accent); border-color: var(--accent-dim); }
+    .upload-item.err .badge { color: var(--danger); border-color: var(--danger); }
+    .upload-item .bar {
+      height: 4px; background: var(--surface2); border-radius: 2px;
+      margin-top: 8px; overflow: hidden;
+    }
+    .upload-item .bar > div {
+      height: 100%; background: var(--accent);
+      width: 0%; transition: width .1s;
+    }
+    .upload-item.done .bar > div { background: var(--accent); width: 100% !important; }
+    .upload-item.err { border-color: var(--danger); }
+    .upload-item .chunks {
+      width: 100%; height: 14px; display: block; margin-top: 6px;
+      border-radius: 4px; background: var(--surface2);
+    }
+    .upload-item .chunk-info {
+      font-size: 0.68rem; color: var(--muted); margin-top: 4px;
+      display: flex; gap: 12px; flex-wrap: wrap;
+    }
+    .upload-item .chunk-info b { color: var(--text); font-weight: 600; }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      padding: 12px 18px; border-radius: 10px; font-size: 0.85rem;
+      box-shadow: var(--shadow); opacity: 0; transform: translateY(8px);
+      transition: opacity .25s, transform .25s; pointer-events: none; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">ID</div>
+        <div>
+          <h1>Intranet Drop</h1>
+          <p class="sub">Transfer file LAN — passwordless, tanpa batas ukuran</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <a class="nav-link" href="/index-of">Index of files →</a>
+        <a class="nav-link" href="/admin">Control panel →</a>
+        <div class="disk" id="disk">Memuat…</div>
+        <div class="storage-loc" id="storageLoc" title=""></div>
+      </div>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" multiple />
+      <p><strong>Klik atau seret file</strong> ke sini untuk upload</p>
+      <p style="margin-top:8px;font-size:0.8rem">Semua jenis file · tanpa batas ukuran · upload masuk antrian otomatis</p>
+    </div>
+
+    <div class="toolbar">
+      <nav class="breadcrumb" id="breadcrumb"></nav>
+      <button type="button" class="primary" id="btnFolder">+ Folder</button>
+      <button type="button" id="btnRefresh">Refresh</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="uploads-head" id="uploadsHead">
+      <span id="queueSummary">Antrian upload</span>
+      <div class="head-actions">
+        <label class="conc">File sekaligus
+          <select id="filesSelect">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <label class="conc">Koneksi/file
+          <select id="connSelect">
+            <option value="1">1</option>
+            <option value="4">4</option>
+            <option value="8">8</option>
+            <option value="16" selected>16</option>
+            <option value="32">32</option>
+          </select>
+        </label>
+        <button type="button" id="btnClearDone">Bersihkan selesai</button>
+        <button type="button" class="danger" id="btnAbortAll">Batalkan semua</button>
+      </div>
+    </div>
+    <div class="uploads" id="uploads"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let cwd = "";
+
+    // ---- Upload queue (chunked, multi-koneksi IDM-style + resume) ----
+    const queue = [];            // semua item (pending/uploading/done/error/cancelled)
+    let activeCount = 0;
+    let MAX_CONCURRENT = parseInt(localStorage.getItem("id-files") || "1", 10) || 1;
+    let CONN_PER_FILE = parseInt(localStorage.getItem("id-conn") || "16", 10) || 16;
+    const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB per chunk
+    let doneCount = 0, errCount = 0, cancelCount = 0;
+
+    /** Works on http://LAN-IP (crypto.randomUUID needs HTTPS/localhost) */
+    function newUploadId() {
+      if (typeof crypto !== "undefined" && crypto.randomUUID) {
+        try { return crypto.randomUUID(); } catch (_) {}
+      }
+      return "up-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 11);
+    }
+
+    function apiHeaders() {
+      return { "Content-Type": "application/json" };
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...apiHeaders(), ...opts.headers } });
+      if (!res.ok) {
+        const t = await res.text();
+        let msg = t;
+        try { msg = JSON.parse(t).error || t; } catch (_) {}
+        throw new Error(msg);
+      }
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("json")) return res.json();
+      return res;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function formatSize(n) {
+      if (n == null) return "—";
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0;
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return (i ? n.toFixed(1) : n) + " " + u[i];
+    }
+
+    function relPath(name) {
+      return cwd ? cwd + "/" + name : name;
+    }
+
+    function renderBreadcrumb() {
+      const el = document.getElementById("breadcrumb");
+      const parts = cwd ? cwd.split("/") : [];
+      let html = '<a href="#" data-path="">Home</a>';
+      let acc = "";
+      parts.forEach((p, i) => {
+        acc += (i ? "/" : "") + p;
+        const path = acc;
+        html += ' <span>/</span> <a href="#" data-path="' + encodeURIComponent(path) + '">' + escapeHtml(p) + "</a>";
+      });
+      el.innerHTML = html;
+      el.querySelectorAll("a").forEach((a) => {
+        a.onclick = (e) => {
+          e.preventDefault();
+          cwd = decodeURIComponent(a.dataset.path || "");
+          load();
+        };
+      });
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function updateQueueHead() {
+      const head = document.getElementById("uploadsHead");
+      const pending = queue.filter((i) => i.status === "pending").length;
+      const uploading = queue.filter((i) => i.status === "uploading").length;
+      const visible = pending + uploading + doneCount + errCount + cancelCount > 0;
+      head.classList.toggle("visible", visible);
+      let txt = `Antrian — ${uploading} berjalan · ${pending} menunggu · ${doneCount} selesai`;
+      if (errCount) txt += ` · ${errCount} gagal`;
+      if (cancelCount) txt += ` · ${cancelCount} batal`;
+      document.getElementById("queueSummary").textContent = txt;
+    }
+
+    async function loadInfo() {
+      try {
+        const info = await api("/api/info");
+        const disk = document.getElementById("disk");
+        if (info.disk) {
+          disk.textContent = "Ruang bebas: " + formatSize(info.disk.free) + " / " + formatSize(info.disk.total);
+        } else {
+          disk.textContent = "Penyimpanan aktif";
+        }
+        const loc = document.getElementById("storageLoc");
+        loc.innerHTML =
+          "Port <code>" + escapeHtml(String(info.port || 8080)) + "</code> · Simpan ke: <code>" +
+          escapeHtml(info.storage || "") + "</code>";
+        loc.title = (info.storage || "") + " : " + (info.port || "");
+      } catch (e) {
+        document.getElementById("disk").textContent = e.message;
+      }
+    }
+
+    async function load() {
+      renderBreadcrumb();
+      const grid = document.getElementById("grid");
+      grid.innerHTML = '<div class="empty">Memuat…</div>';
+      try {
+        const q = cwd ? "?path=" + encodeURIComponent(cwd) : "";
+        const data = await api("/api/list" + q);
+        if (!data.entries.length) {
+          grid.innerHTML = '<div class="empty">Folder kosong — seret file untuk mulai</div>';
+          return;
+        }
+        grid.innerHTML = data.entries.map((e) => {
+          const icon = e.isDirectory ? "📁" : "📄";
+          const meta = e.isDirectory ? "Folder" : formatSize(e.size);
+          const rp = relPath(e.name);
+          return `<div class="card" data-dir="${e.isDirectory}" data-name="${escapeHtml(e.name)}">
+            <div class="actions">
+              ${e.isDirectory ? "" : `<button type="button" data-dl="${encodeURIComponent(rp)}">↓</button>`}
+              <button type="button" class="danger" data-del="${encodeURIComponent(rp)}">×</button>
+            </div>
+            <div class="icon">${icon}</div>
+            <div class="name">${escapeHtml(e.name)}</div>
+            <div class="meta">${meta}</div>
+          </div>`;
+        }).join("");
+
+        grid.querySelectorAll(".card").forEach((card) => {
+          const name = card.dataset.name;
+          const isDir = card.dataset.dir === "true";
+          card.onclick = (ev) => {
+            if (ev.target.closest(".actions")) return;
+            if (isDir) {
+              cwd = relPath(name);
+              load();
+            } else {
+              window.location.href =
+                "/api/download?path=" + encodeURIComponent(relPath(name));
+            }
+          };
+        });
+        grid.querySelectorAll("[data-dl]").forEach((btn) => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            window.location.href = "/api/download?path=" + btn.dataset.dl;
+          };
+        });
+        grid.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.onclick = async (ev) => {
+            ev.stopPropagation();
+            if (!confirm("Hapus item ini?")) return;
+            try {
+              await api("/api/delete", {
+                method: "POST",
+                body: JSON.stringify({ path: decodeURIComponent(btn.dataset.del) }),
+              });
+              toast("Dihapus");
+              load();
+            } catch (e) { toast(e.message); }
+          };
+        });
+      } catch (e) {
+        grid.innerHTML = '<div class="empty">' + escapeHtml(e.message) + "</div>";
+      }
+    }
+
+    function renderQueueItem(item) {
+      const box = document.createElement("div");
+      box.className = "upload-item pending";
+      box.innerHTML = `
+        <div class="row">
+          <span class="name-pct"><span class="pct">Menunggu</span></span>
+          <span class="badge">Menunggu</span>
+          <span class="ctrls">
+            <button type="button" class="resume" title="Lanjutkan" style="display:none">Lanjutkan</button>
+            <button type="button" class="abort" title="Batalkan">✕</button>
+          </span>
+        </div>
+        <div class="bar"><div></div></div>
+        <canvas class="chunks" height="14" style="display:none"></canvas>
+        <div class="chunk-info" style="display:none">
+          <span><b class="ci-done">0</b>/<span class="ci-total">0</span> chunk</span>
+          <span><b class="ci-active">0</b> koneksi aktif</span>
+          <span class="ci-size"></span>
+        </div>`;
+      box.querySelector(".name-pct").insertAdjacentText("afterbegin", item.file.name + " — ");
+      box.querySelector("button.abort").onclick = () => cancelItem(item);
+      box.querySelector("button.resume").onclick = () => resumeItem(item);
+      item.canvas = box.querySelector("canvas.chunks");
+      document.getElementById("uploads").prepend(box);
+      return box;
+    }
+
+    // states: 0 menunggu, 1 sedang dikirim, 2 selesai
+    function drawChunks(item) {
+      const c = item.canvas;
+      const states = item.chunkStates;
+      if (!c || !states) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || 300;
+      const h = 14;
+      const pw = Math.max(1, Math.floor(w * dpr));
+      const ph = Math.floor(h * dpr);
+      if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+      const ctx = item.ctx || (item.ctx = c.getContext("2d"));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const colors = ["#30363d", "#d29922", "#3fb950"];
+      const n = states.length;
+      if (n <= 64) {
+        const gap = n <= 32 ? 1 : 0;
+        const cw = w / n;
+        for (let i = 0; i < n; i++) {
+          ctx.fillStyle = colors[states[i]];
+          ctx.fillRect(Math.floor(i * cw), 0, Math.max(1, Math.ceil(cw) - gap), h);
+        }
+      } else {
+        for (let x = 0; x < w; x++) {
+          const i = Math.min(n - 1, Math.floor((x * n) / w));
+          ctx.fillStyle = colors[states[i]];
+          ctx.fillRect(x, 0, 1, h);
+        }
+      }
+    }
+
+    function scheduleChunkDraw(item) {
+      if (item._raf) return;
+      item._raf = requestAnimationFrame(() => {
+        item._raf = null;
+        drawChunks(item);
+        updateChunkInfo(item);
+      });
+    }
+
+    function updateChunkInfo(item) {
+      const box = item.box;
+      if (!box || !item.chunkStates) return;
+      const done = item.chunkStates.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
+      const active = item.chunkStates.reduce((a, v) => a + (v === 1 ? 1 : 0), 0);
+      box.querySelector(".ci-done").textContent = done;
+      box.querySelector(".ci-total").textContent = item.chunkStates.length;
+      box.querySelector(".ci-active").textContent = active;
+    }
+
+    function showChunkUI(item, show) {
+      const box = item.box;
+      if (!box) return;
+      box.querySelector("canvas.chunks").style.display = show ? "block" : "none";
+      box.querySelector(".chunk-info").style.display = show ? "flex" : "none";
+    }
+
+    function updateItemUI(item) {
+      const box = item.box;
+      if (!box) return;
+      box.classList.remove("pending", "uploading", "done", "err", "cancelled");
+      const badge = box.querySelector(".badge");
+      const pct = box.querySelector(".pct");
+      const btnAbort = box.querySelector("button.abort");
+      const btnResume = box.querySelector("button.resume");
+      if (btnResume) btnResume.style.display = "none";
+      if (btnAbort) btnAbort.style.display = "";
+      if (item.status === "pending") {
+        box.classList.add("pending");
+        badge.textContent = "Menunggu";
+        pct.textContent = "Menunggu";
+      } else if (item.status === "uploading") {
+        box.classList.add("uploading");
+        badge.textContent = "Upload";
+      } else if (item.status === "done") {
+        box.classList.add("done");
+        badge.textContent = "Selesai";
+        pct.textContent = "Selesai";
+        if (btnAbort) btnAbort.style.display = "none";
+        setTimeout(() => removeItem(item), 2500);
+      } else if (item.status === "error") {
+        box.classList.add("err");
+        badge.textContent = "Gagal";
+        pct.textContent = (item.error || "Gagal") + " — bisa dilanjutkan";
+        if (btnResume) btnResume.style.display = "";
+      } else if (item.status === "cancelled") {
+        box.classList.add("cancelled");
+        badge.textContent = "Batal";
+        pct.textContent = "Dibatalkan";
+        if (btnAbort) btnAbort.style.display = "none";
+        setTimeout(() => removeItem(item), 1500);
+      }
+    }
+
+    function removeItem(item) {
+      const idx = queue.indexOf(item);
+      if (idx >= 0) queue.splice(idx, 1);
+      item.box?.remove();
+      updateQueueHead();
+    }
+
+    function enqueue(fileList) {
+      const files = [...fileList];
+      if (!files.length) return;
+      if (!queue.some((i) => i.status === "pending" || i.status === "uploading")) {
+        doneCount = errCount = cancelCount = 0;
+      }
+      for (const file of files) {
+        const item = {
+          id: newUploadId(),
+          file,
+          rel: cwd ? cwd + "/" + file.name : file.name,
+          status: "pending",
+          aborted: false,
+          xhrs: new Set(),
+          box: null,
+          error: "",
+        };
+        item.box = renderQueueItem(item);
+        queue.push(item);
+      }
+      updateQueueHead();
+      pump();
+    }
+
+    function pump() {
+      while (activeCount < MAX_CONCURRENT) {
+        const next = queue.find((i) => i.status === "pending");
+        if (!next) break;
+        startUpload(next);
+      }
+      const busy = queue.some((i) => i.status === "pending" || i.status === "uploading");
+      if (!busy && activeCount === 0) {
+        if (doneCount) {
+          load();
+          loadInfo();
+        }
+        updateQueueHead();
+      }
+    }
+
+    function chunkLen(file, chunkSize, i) {
+      return Math.min(chunkSize, file.size - i * chunkSize);
+    }
+
+    function putChunk(item, url, index, blob, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (item.aborted) return reject(new Error("aborted"));
+        const xhr = new XMLHttpRequest();
+        item.xhrs.add(xhr);
+        xhr.open("PUT", url + "&index=" + index);
+        xhr.timeout = 0;
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded); };
+        xhr.onload = () => {
+          item.xhrs.delete(xhr);
+          if (xhr.status >= 200 && xhr.status < 300) return resolve();
+          let msg = xhr.statusText || "Gagal";
+          try { const j = JSON.parse(xhr.responseText); if (j.error) msg = j.error; } catch (_) {}
+          reject(new Error(msg));
+        };
+        xhr.onabort = () => { item.xhrs.delete(xhr); reject(new Error("aborted")); };
+        xhr.onerror = () => { item.xhrs.delete(xhr); reject(new Error("Koneksi putus")); };
+        xhr.send(blob);
+      });
+    }
+
+    async function startUpload(item) {
+      item.status = "uploading";
+      item.aborted = false;
+      activeCount++;
+      updateItemUI(item);
+      updateQueueHead();
+
+      const file = item.file;
+      const bar = item.box.querySelector(".bar > div");
+      const pct = item.box.querySelector(".pct");
+      const badge = item.box.querySelector(".badge");
+
+      let settled = false;
+      const settle = (status, err) => {
+        if (settled) return;
+        settled = true;
+        item.status = status;
+        item.error = err || "";
+        activeCount--;
+        if (status === "done") doneCount++;
+        else if (status === "error") errCount++;
+        else if (status === "cancelled") cancelCount++;
+        updateItemUI(item);
+        updateQueueHead();
+        pump();
+      };
+
+      try {
+        const origin = location.origin;
+        const fileKey = item.rel + "__" + file.size + "__" + (file.lastModified || 0);
+        const begin = await fetch(origin + "/api/upload/begin", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ path: item.rel, size: file.size, chunkSize: CHUNK_SIZE, fileKey }),
+        }).then(async (r) => {
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Gagal memulai upload");
+          return j;
+        });
+
+        item.uploadId = begin.uploadId;
+        const cs = begin.chunkSize;
+        const total = begin.chunkCount;
+        const doneSet = new Set(begin.received);
+
+        // status tiap chunk untuk visual: 0 menunggu, 1 dikirim, 2 selesai
+        item.chunkStates = new Uint8Array(total);
+        doneSet.forEach((i) => { item.chunkStates[i] = 2; });
+        showChunkUI(item, true);
+        const sizeLabel = item.box.querySelector(".ci-size");
+        if (sizeLabel) sizeLabel.textContent = formatSize(file.size) + " · chunk " + formatSize(cs);
+        scheduleChunkDraw(item);
+
+        // byte yang sudah ada di server (resume)
+        let doneBytes = 0;
+        doneSet.forEach((i) => { doneBytes += chunkLen(file, cs, i); });
+        const inflight = new Map();
+
+        const conn = Math.min(CONN_PER_FILE, Math.max(1, total - doneSet.size) || 1);
+        function render() {
+          let loaded = doneBytes;
+          inflight.forEach((v) => { loaded += v; });
+          const p = file.size ? Math.min(100, Math.floor((loaded / file.size) * 100)) : 100;
+          bar.style.width = p + "%";
+          pct.textContent =
+            p + "% · " + formatSize(loaded) + " / " + formatSize(file.size) +
+            " · " + conn + " koneksi";
+        }
+        if (doneSet.size) badge.textContent = "Resume";
+        render();
+
+        const pending = [];
+        for (let i = 0; i < total; i++) if (!doneSet.has(i)) pending.push(i);
+
+        let failed = null;
+        const worker = async () => {
+          while (!item.aborted && !failed) {
+            const i = pending.shift();
+            if (i === undefined) return;
+            const start = i * cs;
+            const blob = file.slice(start, start + chunkLen(file, cs, i));
+            const url = origin + "/api/upload/chunk?id=" + encodeURIComponent(item.uploadId);
+            item.chunkStates[i] = 1;
+            scheduleChunkDraw(item);
+            try {
+              await putChunk(item, url, i, blob, (loaded) => { inflight.set(i, loaded); render(); });
+              inflight.delete(i);
+              doneBytes += chunkLen(file, cs, i);
+              item.chunkStates[i] = 2;
+              scheduleChunkDraw(item);
+              render();
+            } catch (e) {
+              inflight.delete(i);
+              item.chunkStates[i] = 0;
+              scheduleChunkDraw(item);
+              if (e.message === "aborted") return;
+              failed = e;
+              return;
+            }
+          }
+        };
+
+        const workers = [];
+        for (let w = 0; w < conn; w++) workers.push(worker());
+        await Promise.all(workers);
+
+        if (item.aborted) return settle("cancelled");
+        if (failed) return settle("error", failed.message);
+
+        await fetch(origin + "/api/upload/finish", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ id: item.uploadId }),
+        }).then(async (r) => {
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Gagal finalisasi");
+          return j;
+        });
+
+        bar.style.width = "100%";
+        settle("done");
+      } catch (e) {
+        if (item.aborted) settle("cancelled");
+        else settle("error", e.message || "Upload gagal");
+      }
+    }
+
+    function cancelItem(item) {
+      if (item.status === "uploading") {
+        item.aborted = true;
+        item.xhrs.forEach((x) => { try { x.abort(); } catch (_) {} });
+        // hapus file part di server (batal = buang progress)
+        if (item.uploadId) {
+          fetch("/api/upload/abort", {
+            method: "POST", headers: apiHeaders(),
+            body: JSON.stringify({ id: item.uploadId }),
+          }).catch(() => {});
+        }
+      } else if (item.status === "pending") {
+        item.status = "cancelled";
+        cancelCount++;
+        updateItemUI(item);
+        updateQueueHead();
+        pump();
+      } else if (item.status === "error") {
+        // buang progress yang tersimpan
+        if (item.uploadId) {
+          fetch("/api/upload/abort", {
+            method: "POST", headers: apiHeaders(),
+            body: JSON.stringify({ id: item.uploadId }),
+          }).catch(() => {});
+        }
+        removeItem(item);
+      }
+    }
+
+    function resumeItem(item) {
+      if (item.status !== "error") return;
+      item.status = "pending";
+      item.error = "";
+      updateItemUI(item);
+      updateQueueHead();
+      pump();
+    }
+
+    document.getElementById("btnAbortAll").onclick = () => {
+      [...queue].forEach((item) => {
+        if (item.status === "pending" || item.status === "uploading") cancelItem(item);
+      });
+    };
+
+    document.getElementById("btnClearDone").onclick = () => {
+      [...queue].forEach((item) => {
+        if (["done", "cancelled"].includes(item.status)) removeItem(item);
+      });
+      doneCount = cancelCount = 0;
+      updateQueueHead();
+    };
+
+    document.getElementById("filesSelect").onchange = (e) => {
+      MAX_CONCURRENT = Math.max(1, parseInt(e.target.value, 10) || 1);
+      localStorage.setItem("id-files", String(MAX_CONCURRENT));
+      pump();
+    };
+    document.getElementById("connSelect").onchange = (e) => {
+      CONN_PER_FILE = Math.max(1, parseInt(e.target.value, 10) || 1);
+      localStorage.setItem("id-conn", String(CONN_PER_FILE));
+    };
+    (function initUploadSettings() {
+      const fs2 = document.getElementById("filesSelect");
+      const cs2 = document.getElementById("connSelect");
+      if (fs2) fs2.value = String(MAX_CONCURRENT);
+      if (cs2) cs2.value = String(CONN_PER_FILE);
+    })();
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.onclick = () => fileInput.click();
+    fileInput.onchange = () => { enqueue(fileInput.files); fileInput.value = ""; };
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add("drag"); };
+    dropzone.ondragleave = () => dropzone.classList.remove("drag");
+    dropzone.ondrop = (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      enqueue(e.dataTransfer.files);
+    };
+
+    document.getElementById("btnRefresh").onclick = () => load();
+    document.getElementById("btnFolder").onclick = async () => {
+      const name = prompt("Nama folder baru:");
+      if (!name || /[\\/]/.test(name)) return;
+      try {
+        await api("/api/mkdir", {
+          method: "POST",
+          body: JSON.stringify({ path: relPath(name) }),
+        });
+        toast("Folder dibuat");
+        load();
+      } catch (e) { toast(e.message); }
+    };
+
+    loadInfo();
+    load();
+  </script>
+</body>
+</html>

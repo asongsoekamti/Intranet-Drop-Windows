@@ -1,0 +1,38 @@
+{
+  "name": "intranet-drop",
+  "version": "1.0.0",
+  "description": "Lightweight, passwordless LAN file transfer hub with multi-connection (IDM-style) uploads, resume, queue and per-chunk progress. Pure Node.js, zero dependencies.",
+  "type": "commonjs",
+  "main": "server.js",
+  "bin": {
+    "intranet-drop": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check read-port.js"
+  },
+  "keywords": [
+    "file-transfer",
+    "lan",
+    "intranet",
+    "uploader",
+    "file-server",
+    "self-hosted",
+    "no-dependencies",
+    "resume-upload",
+    "chunked-upload"
+  ],
+  "author": "Andreas Hagi (https://instagram.com/hagiandreas)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hagiandreas/intranet-drop.git"
+  },
+  "homepage": "https://github.com/hagiandreas/intranet-drop#readme",
+  "bugs": {
+    "url": "https://github.com/hagiandreas/intranet-drop/issues"
+  }
+}

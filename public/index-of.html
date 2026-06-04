@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<!-- Idea and script by Andreas Hagi (instagram.com/hagiandreas) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Index of — Intranet Drop</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #3fb950; --accent-dim: #238636;
+      --link: #58a6ff; --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .top { margin-bottom: 20px; font-size: 0.85rem; }
+    .top a { color: var(--accent); text-decoration: none; margin-right: 14px; }
+    .top a:hover { text-decoration: underline; }
+    h1 {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 1.1rem; font-weight: 500; color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .root-path {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.75rem; color: var(--muted);
+      word-break: break-all; margin-bottom: 20px;
+      padding: 10px 12px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .root-path strong { color: var(--text); font-weight: 500; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { background: var(--surface2); }
+    th {
+      text-align: left; padding: 10px 14px; font-weight: 600;
+      color: var(--muted); font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(63,185,80,.06); }
+    .name a {
+      color: var(--link); text-decoration: none;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.82rem;
+    }
+    .name a:hover { text-decoration: underline; }
+    .name .icon { margin-right: 8px; opacity: 0.9; }
+    .parent a { color: var(--muted); }
+    .size, .date { color: var(--muted); font-family: "IBM Plex Mono", monospace; font-size: 0.78rem; white-space: nowrap; }
+    .empty { padding: 40px; text-align: center; color: var(--muted); }
+    .footer {
+      margin-top: 16px; font-size: 0.72rem; color: var(--muted);
+      font-family: "IBM Plex Mono", monospace;
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 14px;
+    }
+    button {
+      font-family: inherit; font-size: 0.8rem; padding: 6px 12px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    .breadcrumb {
+      flex: 1; font-family: "IBM Plex Mono", monospace; font-size: 0.8rem;
+      color: var(--muted); word-break: break-all;
+    }
+    .breadcrumb a { color: var(--link); text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Upload</a>
+      <a href="/admin">Control panel</a>
+    </div>
+
+    <h1 id="title">Index of /</h1>
+    <div class="root-path" id="storageRoot">Memuat lokasi penyimpanan…</div>
+
+    <div class="toolbar">
+      <nav class="breadcrumb" id="breadcrumb"></nav>
+      <button type="button" id="btnRefresh">Refresh</button>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Terakhir diubah</th>
+            <th>Ukuran</th>
+          </tr>
+        </thead>
+        <tbody id="listing">
+          <tr><td colspan="3" class="empty">Memuat…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="footer" id="footer"></p>
+  </div>
+
+  <script>
+    let cwd = "";
+    let storageRoot = "";
+
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function formatSize(n) {
+      if (n == null) return "—";
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0;
+      let v = n;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return (i ? v.toFixed(i > 1 ? 1 : 0) : v) + " " + u[i];
+    }
+
+    function formatDate(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString("id-ID", {
+          year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit",
+        });
+      } catch {
+        return iso || "—";
+      }
+    }
+
+    function relPath(name) {
+      return cwd ? cwd + "/" + name : name;
+    }
+
+    function indexTitle() {
+      const p = cwd ? "/" + cwd.replace(/\\/g, "/") : "/";
+      return "Index of " + p;
+    }
+
+    function renderBreadcrumb() {
+      const el = document.getElementById("breadcrumb");
+      const parts = cwd ? cwd.split("/") : [];
+      let html = '<a href="#" data-path="">/</a>';
+      let acc = "";
+      parts.forEach((p) => {
+        acc += (acc ? "/" : "") + p;
+        html += ' / <a href="#" data-path="' + encodeURIComponent(acc) + '">' + escapeHtml(p) + "</a>";
+      });
+      el.innerHTML = html;
+      el.querySelectorAll("a").forEach((a) => {
+        a.onclick = (e) => {
+          e.preventDefault();
+          cwd = decodeURIComponent(a.dataset.path || "");
+          load();
+        };
+      });
+      document.getElementById("title").textContent = indexTitle();
+    }
+
+    async function loadStorageInfo() {
+      const info = await fetch("/api/info").then((r) => r.json());
+      storageRoot = info.storage || "";
+      document.getElementById("storageRoot").innerHTML =
+        "<strong>Storage root:</strong> " + escapeHtml(storageRoot);
+    }
+
+    async function load() {
+      renderBreadcrumb();
+      const tbody = document.getElementById("listing");
+      tbody.innerHTML = '<tr><td colspan="3" class="empty">Memuat…</td></tr>';
+
+      try {
+        const q = cwd ? "?path=" + encodeURIComponent(cwd) : "";
+        const data = await fetch("/api/list" + q).then((r) => {
+          if (!r.ok) return r.json().then((j) => { throw new Error(j.error || r.statusText); });
+          return r.json();
+        });
+
+        const rows = [];
+
+        if (cwd) {
+          const parent = cwd.includes("/") ? cwd.replace(/\/[^/]+$/, "") : "";
+          rows.push({
+            parent: true,
+            name: "../",
+            href: "#",
+            path: parent,
+            date: "—",
+            size: "—",
+          });
+        }
+
+        data.entries.forEach((e) => {
+          const rp = relPath(e.name);
+          rows.push({
+            parent: false,
+            dir: e.isDirectory,
+            name: e.name + (e.isDirectory ? "/" : ""),
+            rp,
+            date: formatDate(e.modified),
+            size: e.isDirectory ? "—" : formatSize(e.size),
+          });
+        });
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="empty">Folder kosong</td></tr>';
+          document.getElementById("footer").textContent = "0 entri";
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r) => {
+          if (r.parent) {
+            return `<tr class="parent">
+              <td class="name"><span class="icon">↩</span><a href="#" data-path="${encodeURIComponent(r.path)}">${escapeHtml(r.name)}</a></td>
+              <td class="date">${r.date}</td>
+              <td class="size">${r.size}</td>
+            </tr>`;
+          }
+          const icon = r.dir ? "📁" : "📄";
+          const link = r.dir
+            ? `<a href="#" data-path="${encodeURIComponent(r.rp)}">${escapeHtml(r.name)}</a>`
+            : `<a href="/api/download?path=${encodeURIComponent(r.rp)}">${escapeHtml(r.name)}</a>`;
+          return `<tr>
+            <td class="name"><span class="icon">${icon}</span>${link}</td>
+            <td class="date">${r.date}</td>
+            <td class="size">${r.size}</td>
+          </tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("a[data-path]").forEach((a) => {
+          a.onclick = (e) => {
+            e.preventDefault();
+            cwd = decodeURIComponent(a.dataset.path || "");
+            load();
+          };
+        });
+
+        const files = data.entries.filter((e) => !e.isDirectory).length;
+        const dirs = data.entries.filter((e) => e.isDirectory).length;
+        document.getElementById("footer").textContent =
+          data.entries.length + " entri (" + dirs + " folder, " + files + " file) · Intranet Drop";
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty">' + escapeHtml(e.message) + "</td></tr>";
+        document.getElementById("footer").textContent = "";
+      }
+    }
+
+    document.getElementById("btnRefresh").onclick = () => load();
+
+    loadStorageInfo().catch(() => {});
+    load();
+  </script>
+</body>
+</html>

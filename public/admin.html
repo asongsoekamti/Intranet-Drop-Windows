@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- Idea and script by Andreas Hagi (instagram.com/hagiandreas) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — Intranet Drop</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #3fb950; --accent-dim: #238636;
+      --danger: #f85149; --warn: #d29922; --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      background-image: radial-gradient(ellipse 70% 40% at 50% -10%, rgba(63,185,80,.1), transparent);
+    }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px 48px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1 { font-size: 1.4rem; margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 24px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 0.95rem; margin-bottom: 12px; font-weight: 600; }
+    .badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+      background: rgba(63,185,80,.15); color: var(--accent); border: 1px solid var(--accent-dim);
+    }
+    .warn-box {
+      background: rgba(210,153,34,.08); border: 1px solid rgba(210,153,34,.35);
+      border-radius: 8px; padding: 12px 14px; font-size: 0.8rem; color: var(--warn);
+      margin-bottom: 20px; line-height: 1.5;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    input[type="text"], input[type="number"] {
+      width: 100%; font-family: inherit; font-size: 0.9rem;
+      padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text);
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .port-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .port-row input[type="number"] { width: 140px; flex: 0 0 auto; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .presets button { padding: 6px 12px; font-size: 0.78rem; }
+    .presets button.active { border-color: var(--accent); color: var(--accent); }
+    .urls {
+      font-size: 0.78rem; color: var(--muted); margin-top: 12px; line-height: 1.6;
+    }
+    .urls code { color: var(--text); font-family: ui-monospace, Consolas, monospace; }
+    .path-now {
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem;
+      word-break: break-all; background: var(--surface2);
+      padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .meta { font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      font-family: inherit; font-size: 0.85rem; font-weight: 500;
+      padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); cursor: pointer;
+    }
+    button.primary { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent); }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      padding: 12px 18px; border-radius: 10px; font-size: 0.85rem;
+      opacity: 0; transition: opacity .25s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p style="margin-bottom:16px">
+      <a href="/">← Upload</a>
+      <a href="/index-of" style="margin-left:12px">Index of files</a>
+    </p>
+    <h1>Control Panel</h1>
+    <p class="sub">Intranet Drop — port, penyimpanan, tanpa password</p>
+
+    <span class="badge">Tanpa password</span>
+
+    <div class="warn-box">
+      Hanya untuk jaringan tepercaya. Siapa pun di WiFi/LAN yang sama bisa mengubah folder penyimpanan atau menghapus file.
+    </div>
+
+    <div class="card">
+      <h2>Port server</h2>
+      <p class="meta" style="margin-bottom:12px">Port aktif: <strong id="portNow">—</strong> (default 8080)</p>
+      <label for="portInput">Port baru (1024–65535)</label>
+      <div class="port-row">
+        <input type="number" id="portInput" min="1024" max="65535" step="1" />
+        <button type="button" class="primary" id="btnSavePort">Terapkan port</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="urls" id="lanUrls"></div>
+      <p class="meta">Port diterapkan langsung tanpa restart manual. Setelah ganti port, buka URL baru di bookmark laptop lain.</p>
+    </div>
+
+    <div class="card">
+      <h2>Lokasi penyimpanan saat ini</h2>
+      <div class="path-now" id="currentPath">Memuat…</div>
+      <p class="meta" id="diskMeta"></p>
+    </div>
+
+    <div class="card">
+      <h2>Ubah folder penyimpanan</h2>
+      <label for="storageInput">Path folder (absolut Windows)</label>
+      <input type="text" id="storageInput" placeholder="Contoh: D:\Share\IntranetDrop" />
+      <p class="meta">Folder dibuat otomatis jika belum ada. File lama tetap di folder sebelumnya.</p>
+      <div class="actions">
+        <button type="button" class="primary" id="btnSave">Simpan lokasi</button>
+        <button type="button" id="btnReset">Reset ke default</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3000);
+    }
+
+    function formatSize(n) {
+      if (n == null) return "—";
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0;
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return (i ? n.toFixed(1) : n) + " " + u[i];
+    }
+
+    function renderLanUrls(port) {
+      const host = location.hostname || "127.0.0.1";
+      const el = document.getElementById("lanUrls");
+      el.innerHTML =
+        "Akses dari perangkat lain:<br>" +
+        `<code>http://${host}:${port}</code> (jika ini IP server)<br>` +
+        `<code>http://&lt;IP-PC-server&gt;:${port}</code>`;
+    }
+
+    function renderPresets(current) {
+      const presets = [8080, 8888, 9000, 3000, 5000];
+      const el = document.getElementById("presets");
+      el.innerHTML = presets
+        .map(
+          (p) =>
+            `<button type="button" data-port="${p}" class="${p === current ? "active" : ""}">${p}</button>`
+        )
+        .join("");
+      el.querySelectorAll("button").forEach((btn) => {
+        btn.onclick = () => {
+          document.getElementById("portInput").value = btn.dataset.port;
+          el.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        };
+      });
+    }
+
+    async function load() {
+      const data = await fetch("/api/settings").then((r) => {
+        if (!r.ok) throw new Error("Gagal memuat");
+        return r.json();
+      });
+      document.getElementById("portNow").textContent = String(data.port);
+      document.getElementById("portInput").value = data.port;
+      renderPresets(data.port);
+      renderLanUrls(data.port);
+      document.getElementById("currentPath").textContent = data.storage;
+      document.getElementById("storageInput").value = data.storage;
+      const disk = data.disk;
+      document.getElementById("diskMeta").textContent = disk
+        ? "Ruang bebas: " + formatSize(disk.free) + " / " + formatSize(disk.total)
+        : "Config: " + (data.configFile || "");
+    }
+
+    async function postSettings(body) {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
+      return data;
+    }
+
+    async function saveStorage(path) {
+      const data = await postSettings({ storage: path });
+      toast(data.message || "Disimpan");
+      load();
+    }
+
+    async function savePort(port) {
+      const data = await postSettings({ port: Number(port) });
+      toast(data.message || "Disimpan");
+      const newPort = data.port;
+      if (newPort && Number(location.port) !== newPort) {
+        setTimeout(() => {
+          location.href = `${location.protocol}//${location.hostname}:${newPort}/admin`;
+        }, 1200);
+      } else {
+        load();
+      }
+    }
+
+    document.getElementById("btnSavePort").onclick = async () => {
+      const port = document.getElementById("portInput").value;
+      if (!port) return toast("Isi port");
+      if (!confirm("Terapkan port " + port + "?\n\nTab ini akan pindah ke URL baru.")) return;
+      try {
+        await savePort(port);
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+
+    document.getElementById("btnSave").onclick = async () => {
+      const p = document.getElementById("storageInput").value.trim();
+      if (!p) return toast("Isi path folder");
+      if (!confirm("Ubah penyimpanan ke:\n\n" + p + "\n\nLanjutkan?")) return;
+      try {
+        await saveStorage(p);
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+
+    document.getElementById("btnReset").onclick = async () => {
+      try {
+        const data = await fetch("/api/settings").then((r) => r.json());
+        if (!confirm("Reset ke folder default?\n\n" + data.defaultStorage)) return;
+        await saveStorage(data.defaultStorage);
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+
+    load().catch((e) => toast(e.message));
+  </script>
+</body>
+</html>
